@@ -20,6 +20,7 @@ export default [{
         if (!requests.length) root.append(node("p", "No pending sign-in requests."));
         for (const card of requests) {
           const section = node("section");
+          section.style.overflowWrap = "anywhere";
           section.append(node("h3", card.origin), node("p", card.requester + " · " + card.realm),
             node("p", "Job " + card.job), node("p", "Expires " + new Date(card.expires * 1000).toLocaleString()));
           root.append(section);
@@ -32,6 +33,7 @@ export default [{
             const wrapper = node("label", label);
             const input = node("input");
             input.type = type;
+            input.style.cssText = "display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:inherit";
             input.required = true;
             input.autocomplete = "off";
             wrapper.append(input);
@@ -40,7 +42,9 @@ export default [{
           }
           const username = card.username ? field("Username", "text") : null;
           const secret = field("Password or code", "password");
-          form.append(node("button", "Send once"));
+          const send = node("button", "Send once");
+          send.style.cssText = "min-height:44px;padding:0 12px;border:1px solid currentColor;border-radius:4px;font:inherit";
+          form.append(send);
           section.append(form);
           const expire = () => {
             if (form.isConnected) {
