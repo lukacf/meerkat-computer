@@ -113,7 +113,13 @@ class Broker:
         if self.fail == (request.method, path):
             await route.fulfill(status=500, json={"error": SECRET, "token": TOKEN})
             return
-        if request.method == "GET":
+        if request.method == "GET" and path.startswith("credential-requests/"):
+            record = next((item for item in self.requests if item["id"] == path.split("/")[1]), None)
+            if record is None:
+                await route.fulfill(status=404, json={})
+                return
+            result = {"request": record}
+        elif request.method == "GET":
             result = {
                 "credentials": {"credentials": self.credentials},
                 "credential-requests": {"requests": self.requests},
@@ -376,3 +382,49 @@ async def test_request_history_does_not_bury_pending_input_or_reusable_credentia
     assert not await history.evaluate("element => element.open")
     await expect(page.locator("#request-history-count")).to_have_text("0")
     await assert_secrets_not_retained(page)
+
+
+async def test_phone_handoff_loads_only_linked_request_and_sends_once(operator_page):
+    page, broker = operator_page
+    broker.requests.append({
+        **broker.requests[0], "id": "request-other", "owner": SECOND_OWNER,
+        "target": {**broker.requests[0]["target"], "origin": "https://other.example"},
+    })
+    await page.set_viewport_size({"width": 390, "height": 844})
+    await page.goto(page.url.replace("/credentials#", "/credentials?view=handoff#"))
+    await expect(page.get_by_role("heading", name="Secure sign-in")).to_be_visible()
+    assert broker.calls == []
+    await page.get_by_label("Operator token", exact=True).fill(TOKEN)
+    await page.get_by_role("button", name="Unlock credentials", exact=True).click()
+    card = page.locator("#request-request-one")
+    await expect(card).to_contain_text("https://design.example")
+    await expect(card).to_contain_text("studio / team / artist")
+    await expect(card).to_contain_text("Expires")
+    await expect(page.locator("#credential-library")).to_be_hidden()
+    assert await page.get_by_text("https://other.example", exact=True).count() == 0
+    assert await page.get_by_label("Save for this identity").count() == 0
+    assert [call[:2] for call in broker.calls] == [("GET", "credential-requests/request-one")]
+    await card.get_by_label("Username", exact=True).fill("fixture@example.test")
+    await card.get_by_label("Password or code", exact=True).fill(SECRET)
+    await card.get_by_role("button", name="Send securely", exact=True).click()
+    await expect(card).to_contain_text("Delivered")
+    await expect(card.get_by_role("button", name="Send securely")).to_have_count(0)
+    posts = [call for call in broker.calls if call[0] == "POST"]
+    assert [call[1] for call in posts] == ["credential-requests/request-one/fulfill"]
+    assert posts[0][2] == {"values": {"username": "fixture@example.test", "secret": SECRET}, "save": None}
+    await assert_secrets_not_retained(page)
+
+
+@pytest.mark.parametrize("request_id", ["does-not-exist", "request-one"])
+async def test_phone_handoff_missing_or_expired_cannot_send(operator_page, request_id):
+    page, broker = operator_page
+    broker.requests[0]["expires_at_ms"] = 1
+    await page.goto(page.url.split("#")[0] + "?view=handoff#" + request_id)
+    await page.get_by_label("Operator token", exact=True).fill(TOKEN)
+    await page.get_by_role("button", name="Unlock credentials", exact=True).click()
+    await expect(page.get_by_text(
+        "This login request is unavailable." if request_id != "request-one" else "Expired",
+        exact=True,
+    )).to_be_visible()
+    await expect(page.get_by_role("button", name="Send securely")).to_have_count(0)
+    assert [call[:2] for call in broker.calls] == [("GET", f"credential-requests/{request_id}")]

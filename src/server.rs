@@ -74,6 +74,7 @@ pub fn router(broker: Arc<Broker>, operator_token: &str) -> Router {
         .route("/v1/credentials/assign", post(credential_assign))
         .route("/v1/credentials/unassign", post(credential_unassign))
         .route("/v1/credential-requests", get(credential_requests))
+        .route("/v1/credential-requests/{id}", get(credential_request))
         .route(
             "/v1/credential-requests/{id}/fulfill",
             post(credential_fulfill),
@@ -590,6 +591,26 @@ async fn credential_requests(
     Ok(Json(
         json!({"requests":state.broker.credential_requests().await?}),
     ))
+}
+async fn credential_request(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, HttpError> {
+    credential_operator(&state, &headers)?;
+    let request = state
+        .broker
+        .credential_requests()
+        .await?
+        .into_iter()
+        .find(|request| request["id"].as_str() == Some(id.as_str()))
+        .ok_or_else(|| {
+            HttpError(
+                StatusCode::NOT_FOUND,
+                json!({"error":{"code":"not_found","message":"Unknown login request","effect":"none"}}),
+            )
+        })?;
+    Ok(Json(json!({"request":request})))
 }
 async fn credential_fulfill(
     State(state): State<AppState>,

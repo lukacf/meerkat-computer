@@ -8,6 +8,10 @@ const elements = (tag, text, className) => {
   return node;
 };
 
+// A focused handoff reuses operator authentication; the fragment grants no access.
+const handoffMode = new URLSearchParams(location.search).get("view") === "handoff";
+const requestedId = location.hash.slice(1);
+const handoffId = handoffMode && /^[A-Za-z0-9_-]{1,128}$/.test(requestedId) ? requestedId : "";
 let operatorToken = "";
 let session = 0;
 let busy = false;
@@ -116,6 +120,20 @@ async function api(path, method = "GET", body) {
 }
 
 async function refreshData() {
+  if (handoffMode) {
+    requests = [];
+    renderRequests();
+    if (handoffId) {
+      try {
+        const { request } = await api(`credential-requests/${encodeURIComponent(handoffId)}`);
+        if (request?.id === handoffId) requests = [request];
+      } catch (error) {
+        if (error.status !== 404) throw error;
+      }
+    }
+    renderRequests();
+    return;
+  }
   const [library, pending, computers] = await Promise.all([api("credentials"), api("credential-requests"), api("computers")]);
   credentials = library.credentials;
   requests = pending.requests;
@@ -347,9 +365,11 @@ function renderRequests() {
   const historicalCount = requests.length - active.length;
   byId("request-count").textContent = requests.filter((request) => requestPhase(request) === "pending").length;
   byId("request-history-count").textContent = historicalCount;
-  history.hidden = historicalCount === 0;
+  history.hidden = handoffMode || historicalCount === 0;
   if (!historicalCount) history.open = false;
-  if (!active.length) container.append(elements("div", "No pending login requests. New requests appear here when an agent needs secure input.", "empty-state"));
+  if (!active.length && (!handoffMode || !requests.length)) {
+    container.append(elements("div", handoffMode ? "This login request is unavailable." : "No pending login requests. New requests appear here when an agent needs secure input.", "empty-state"));
+  }
   requests.forEach((request) => {
     const card = elements("article", undefined, "request-card");
     card.id = `request-${request.id}`;
@@ -360,7 +380,7 @@ function renderRequests() {
     card.append(heading, elements("div", `${ownerLabel(request.owner)} / Computer ${request.computer_id}`, "request-context"));
     if (phase !== "pending") {
       card.append(elements("p", outcomes[phase] || "This request cannot accept input.", "request-result"));
-      (phase === "in_flight" ? container : historyList).append(card);
+      (handoffMode || phase === "in_flight" ? container : historyList).append(card);
       return;
     }
     const form = elements("form", undefined, "request-form");
@@ -391,14 +411,16 @@ function renderRequests() {
     saveRow.append(saveLabel, label.label);
     // Session-owned computers can receive one-time values; durable assignment is identity-only.
     if (request.owner.kind !== "identity") saveRow.hidden = true;
-    form.append(username.label, secret.label, actions, saveRow,
+    form.append(username.label, secret.label, actions);
+    if (!handoffMode) form.append(saveRow);
+    form.append(
       elements("p", `Expires ${new Date(request.expires_at_ms).toLocaleString()}. Input goes only to this request.`, "request-expiry"));
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       if (busy) return;
       const body = {
         values: { username: request.target.username_ref ? username.input.value || null : null, secret: secret.input.value },
-        save: save.checked && request.owner.kind === "identity" ? { label: label.input.value.trim() } : null,
+        save: !handoffMode && save.checked && request.owner.kind === "identity" ? { label: label.input.value.trim() } : null,
       };
       secret.input.value = "";
       username.input.value = "";
@@ -437,7 +459,7 @@ byId("unlock-form").addEventListener("submit", (event) => {
   });
 });
 byId("lock").addEventListener("click", () => lock("Locked. This tab no longer holds an operator token."));
-byId("refresh").addEventListener("click", () => perform(refreshData, "Credential library and requests refreshed."));
+byId("refresh").addEventListener("click", () => perform(refreshData, handoffMode ? "Login request refreshed." : "Credential library and requests refreshed."));
 byId("add-credential").addEventListener("click", () => openEditor());
 byId("close-dialog").addEventListener("click", closeEditor);
 byId("cancel-dialog").addEventListener("click", closeEditor);
@@ -470,5 +492,13 @@ byId("add-owner").addEventListener("click", addOwnerRow);
 byId("add-known-agent").addEventListener("click", addKnownOwner);
 byId("clear-selection").addEventListener("click", () => { selected.clear(); renderCredentials(); });
 ["filter-realm", "filter-namespace", "filter-identity"].forEach((id) => byId(id).addEventListener("input", renderCredentials));
+if (handoffMode) {
+  byId("page-title").textContent = "Secure sign-in";
+  byId("page-intro").textContent = "Review and respond to one login request.";
+  byId("unlock-title").textContent = "Open this login request";
+  byId("credential-library").hidden = true;
+  byId("credential-footer").hidden = true;
+  window.addEventListener("hashchange", () => location.reload());
+}
 window.addEventListener("pagehide", () => lock());
 addOwnerRow();
