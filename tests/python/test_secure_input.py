@@ -88,12 +88,19 @@ async def test_secret_http_endpoint_is_separate_and_validation_is_redacted(tmp_p
                 "/v1/secure-input", json=envelope(), headers={"Authorization": "Bearer " + TOKEN}
             )
             assert response.status_code == 404
+            response = await client.post("/v1/secure-target", json={}, headers={"Authorization": "Bearer " + TOKEN})
+            assert response.status_code == 404
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=create_secure_app(worker)),
             base_url="http://guest-local",
         ) as client:
             response = await client.post("/v1/secure-input", json={**envelope(), "bad": SECRET})
             assert response.status_code == 422 and SECRET not in response.text
+            check = {key: envelope()[key] for key in ("lease", "target")}
+            response = await client.post("/v1/secure-target", json={**check, "values": SECRET})
+            assert response.status_code == 422 and SECRET not in response.text
+            response = await client.post("/v1/secure-target", json=check)
+            assert response.status_code == 409 and "stale_lease" in response.text
             response = await client.post("/v1/call", json={})
             assert response.status_code == 404
             response = await client.post("/v1/secure-input", json=envelope())
@@ -173,6 +180,14 @@ async def test_real_secure_fill_privacy_continuation_and_no_value_journaling(tmp
     try:
         await worker.grant(lease())
         request, refs = await browser_envelope(worker, login_site)
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_secure_app(worker)), base_url="http://local"
+        ) as client:
+            check = {"lease": request.lease.model_dump(), "target": request.target.model_dump()}
+            response = await client.post("/v1/secure-target", json=check)
+            assert response.status_code == 200
+            assert response.json() == {"origin": login_site, "observation_id": request.target.observation_id}
+            assert await worker.browser.page.locator("#password").input_value() == ""
         result = await worker.secure_input(request)
         receipt = view(result)
         assert receipt["filled"] is True and receipt["submitted"] is False

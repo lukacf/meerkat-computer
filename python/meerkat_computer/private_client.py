@@ -12,6 +12,8 @@ def main():
         endpoint = "/v1/secure-input"
     elif len(sys.argv) == 3 and sys.argv[2] == "fork_control":
         endpoint = "/v1/fork-control"
+    elif len(sys.argv) == 3 and sys.argv[2] == "secure_target":
+        endpoint = "/v1/secure-target"
     else:
         return 2
     payload = sys.stdin.buffer.read(65537)

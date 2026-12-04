@@ -158,7 +158,9 @@ class Broker:
 async def operator_page(credential_site):
     broker = Broker()
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(headless=True)
+        browser = await playwright.chromium.launch(
+            headless=True, executable_path=os.environ.get("CHROMIUM_EXECUTABLE")
+        )
         page = await browser.new_page()
         page.set_default_timeout(5000)
         await page.route("**/v1/**", broker.handle)

@@ -34,6 +34,11 @@ class SecureValues(StrictModel):
     username: str | None = Field(default=None, max_length=16384, repr=False)
 
 
+class SecureTargetCheck(StrictModel):
+    lease: Lease
+    target: SecureTarget
+
+
 class SecureInputEnvelope(StrictModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
     lease: Lease
@@ -198,6 +203,8 @@ class SecureInput:
             raise WorkerError("stale_observation", "Observe before secure input")
         if browser.observation_signature != await browser.signature():
             raise WorkerError("stale_observation", "Page changed before secure input")
+        if target.username_ref == target.secret_ref:
+            raise WorkerError("secure_target_denied", "Credential fields must be distinct", 403)
         expected = exact_origin(target.origin, origin_only=True)
         if expected != target.origin or exact_origin(browser.current().url) != expected:
             raise WorkerError(
@@ -233,44 +240,59 @@ class SecureInput:
             fields.append(handle)
         return fields
 
+    def authorized_lease(self, requested):
+        lease = self.worker.journal.lease()
+        if lease is None or (lease.lease_id, lease.epoch) != (
+            requested.lease_id,
+            requested.epoch,
+        ):
+            raise WorkerError("stale_lease", "Control lease is not current")
+        if lease.expires_at_ms <= self.worker.now_ms():
+            raise WorkerError("lease_expired", "Control lease expired")
+        if lease != requested or self.worker.applied_lease != (lease.lease_id, lease.epoch):
+            raise WorkerError(
+                "stale_lease", "Secure input lease does not match the current grant"
+            )
+        if "browser" not in lease.capabilities or "browser_semantics" not in lease.capabilities:
+            raise WorkerError(
+                "capability_denied", "Secure input requires browser semantics", 403
+            )
+        return lease
+
+    async def checked_fields(self, target, lease):
+        try:
+            if await self.guarded():
+                raise WorkerError(
+                    "privacy_guarded", "Navigate to a new document before another secure input"
+                )
+            fields = await self.validate_target(target)
+        except WorkerError:
+            raise
+        except Exception:  # noqa: BLE001 - never expose page or credential diagnostics
+            raise WorkerError(
+                "secure_target_denied", "Cannot validate credential fields", 403
+            ) from None
+        if lease.expires_at_ms <= self.worker.now_ms():
+            raise WorkerError("lease_expired", "Control lease expired before secure input")
+        return fields
+
+    async def check_target(self, request):
+        async with self.worker.lock:
+            self.worker.ensure_effects_allowed()
+            lease = self.authorized_lease(request.lease)
+            await self.checked_fields(request.target, lease)
+            return {"origin": request.target.origin, "observation_id": request.target.observation_id}
+
     async def deliver(self, request):
         async with self.worker.lock:
             self.worker.ensure_effects_allowed()
             started = time.monotonic()
-            lease = self.worker.journal.lease()
-            if lease is None or (lease.lease_id, lease.epoch) != (
-                request.lease.lease_id,
-                request.lease.epoch,
-            ):
-                raise WorkerError("stale_lease", "Control lease is not current")
-            if lease.expires_at_ms <= self.worker.now_ms():
-                raise WorkerError("lease_expired", "Control lease expired")
-            if lease != request.lease or self.worker.applied_lease != (lease.lease_id, lease.epoch):
-                raise WorkerError(
-                    "stale_lease", "Secure input lease does not match the current grant"
-                )
-            if "browser" not in lease.capabilities or "browser_semantics" not in lease.capabilities:
-                raise WorkerError(
-                    "capability_denied", "Secure input requires browser semantics", 403
-                )
+            lease = self.authorized_lease(request.lease)
             call = request.journal_call()
             receipt = self.worker.journal.receipt(call)
             if receipt is not None:
                 return receipt
-            try:
-                if await self.guarded():
-                    raise WorkerError(
-                        "privacy_guarded", "Navigate to a new document before another secure input"
-                    )
-                fields = await self.validate_target(request.target)
-            except WorkerError:
-                raise
-            except Exception:  # noqa: BLE001 - never expose page or credential diagnostics
-                raise WorkerError(
-                    "secure_target_denied", "Cannot validate credential fields", 403
-                ) from None
-            if lease.expires_at_ms <= self.worker.now_ms():
-                raise WorkerError("lease_expired", "Control lease expired before secure input")
+            fields = await self.checked_fields(request.target, lease)
             self.worker.journal.admit(call)
             self.worker.journal.increment("secure_input_attempts")
             self.browser.observation_id = ""
@@ -364,6 +386,10 @@ def create_secure_app(worker):
     async def deliver(request: SecureInputEnvelope):
         status, body = await worker.secure_input(request)
         return JSONResponse(body, status_code=status)
+
+    @app.post("/v1/secure-target")
+    async def check_target(request: SecureTargetCheck):
+        return await worker.secure.check_target(request)
 
     @app.post("/v1/fork-control")
     async def fork_control(request: ForkControl):
