@@ -1,6 +1,6 @@
 # Owner sign-in in Meta Console
 
-This review example uses the released Meta 0.9.0 browser shell. The embedding
+This review example uses the released Meta 0.9.19 browser shell. The embedding
 host serves panel.js as a same-origin module and registers its path in
 console_config.panel_modules. The panel uses ConsolePanelContext.request, whose
 default transport sends the host's same-origin session cookie. The server must
@@ -27,12 +27,12 @@ disabled on the private HTTP path.
 From Meerkat Computer, with the locked development dependencies installed:
 
 ```sh
-META_SOURCE=../meerkat-meta CHROMIUM_EXECUTABLE=/usr/bin/chromium \
+META_SOURCE=../meerkat CHROMIUM_EXECUTABLE=/usr/bin/chromium \
   .venv/bin/pytest -q -o addopts= examples/console_owner/test_handoff.py
 ```
 
 The test serves the stock HTML, CSS and JavaScript directly from upstream Git
-commit b275e0ed4fe61cf4ff43d16691c54efb17812919. It opens /console at 390 by
+commit 36533a7c8a5f7d12875c1fe512daf56a5332fe44 in lukacf/meerkat (tag meta-v0.9.19). It opens /console at 390 by
 844 pixels, uses the sidebar and exercises tab reconnection, one-time submission
 and post-delivery refresh. A separate fixture job receives the status and
 submits its original browser tab to the synthetic site's verification endpoint.

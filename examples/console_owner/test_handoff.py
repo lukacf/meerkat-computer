@@ -17,8 +17,8 @@ from fastapi import FastAPI, Request, Response
 from handoff import Binding, OwnerHandoffs
 from playwright.async_api import async_playwright, expect
 
-META = Path(os.getenv("META_SOURCE", "../meerkat-meta"))
-PIN = "b275e0ed4fe61cf4ff43d16691c54efb17812919"
+META = Path(os.getenv("META_SOURCE", "../meerkat"))
+PIN = "36533a7c8a5f7d12875c1fe512daf56a5332fe44"
 
 
 @pytest.fixture
@@ -75,7 +75,7 @@ def host():
         if asset not in mime:
             return Response(status_code=404)
         content = subprocess.check_output(
-            ["git", "-C", META, "show", f"{PIN}:crates/meerkat-meta/console-dist/{asset}"]
+            ["git", "-C", META, "show", f"{PIN}:meta/crates/meerkat-meta/console-dist/{asset}"]
         )
         return Response(content, media_type=mime[asset])
 
