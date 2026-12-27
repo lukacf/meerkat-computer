@@ -329,6 +329,12 @@ def test_cleanup_metadata_write_failure_cannot_preserve_success(inputs, tmp_path
     assert json.loads((tmp_path / "result.json").read_text())["passed"] is False
 
 
+def test_native_fixture_uses_released_gateway_runtime():
+    source = (Path(__file__).resolve().parents[1] / "native-console/consumer.rs").read_text()
+    assert "meerkat_meta::gateway_composition::gateway_tokio_runtime()" in source
+    assert "#[tokio::main]" not in source
+
+
 def test_native_fixture_exposes_only_narrow_control_routes():
     source = (Path(__file__).resolve().parents[1] / "native-console/consumer.rs").read_text()
     assert set(re.findall(r'\.route\(\s*"([^"]+)"', source)) == {

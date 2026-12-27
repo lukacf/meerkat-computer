@@ -132,8 +132,12 @@ impl LlmClient for ScriptedModel {
     }
 }
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    // Match the released gateway's worker stack size and runtime thread setup.
+    meerkat_meta::gateway_composition::gateway_tokio_runtime()?.block_on(run())
+}
+
+async fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let state_dir = std::path::PathBuf::from(std::env::var("COMPUTER_CONSUMER_STATE")?);
     std::fs::create_dir_all(&state_dir)?;
     let broker = std::env::var("COMPUTER_BROKER_URL")?;
