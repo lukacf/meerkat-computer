@@ -22,7 +22,7 @@ class Usage:
     output_tokens: int
 
 
-def setup_run(tmp_path, monkeypatch, *, request_usage, fail_mcp=False):
+def setup_run(tmp_path, monkeypatch, *, request_usage, fail_mcp=False, clock_error=False):
     calls = []
     binding_paths = []
     operator = "synthetic-operator-" + "a" * 32
@@ -91,6 +91,10 @@ def setup_run(tmp_path, monkeypatch, *, request_usage, fail_mcp=False):
             body = json.loads(request.content)
             assert body["owner"] == owner
             assert body["session_id"] == "runtime-session" and body["runtime_generation"] == 7
+            if clock_error:
+                return httpx.Response(503, json={
+                    "error": {"code": "clock_unsynced", "effect": "none", "message": operator}
+                })
             return httpx.Response(200, json={"token": grant, "computer_id": "assigned-computer"})
         assert request.url.path == "/v1/lease/release"
         assert request.headers["Authorization"] == "Bearer " + grant
@@ -144,3 +148,12 @@ async def test_example_releases_control_if_mcp_setup_fails(tmp_path, monkeypatch
     assert calls[-2:] == [("close",), ("/v1/lease/release",)]
     assert not any(call[0] == "turn" for call in calls)
     assert all(not path.exists() for path in paths)
+
+async def test_unsynced_guest_clock_stops_before_mcp_or_turn(tmp_path, monkeypatch):
+    args, calls, paths, operator, _ = setup_run(
+        tmp_path, monkeypatch, request_usage=None, clock_error=True
+    )
+    with pytest.raises(RuntimeError, match="clock_unsynced") as failure:
+        await example.run(args)
+    assert operator not in str(failure.value)
+    assert not paths and calls == [("/v1/attachments",), ("close",)]

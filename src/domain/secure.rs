@@ -404,6 +404,7 @@ impl Broker {
                 "username requires an observed username field",
             ));
         }
+        self.check_guest_clock(record).await?;
         self.check_request_lease(&request, record, &lease)?;
         {
             // The preview barrier and private admission have one durable commit.

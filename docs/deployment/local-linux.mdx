@@ -5,7 +5,7 @@ icon: "server"
 ---
 
 Use a dedicated Ubuntu 24.04 host with Python 3.11 or newer, `uv`, and `rustup`.
-The checkout selects Rust 1.94.1 through `rust-toolchain.toml`. Containers use
+The checkout selects Rust 1.97.0 through `rust-toolchain.toml`. Containers use
 the host kernel; VMs additionally require a usable `/dev/kvm`.
 
 The broker and Incus run on the same host. Controllers can connect through SSH
@@ -17,7 +17,10 @@ Clone `https://github.com/lukacf/meerkat-computer.git` onto the host, or transfe
 a source archive without `.state`, credentials, `.venv` or benchmark data.
 The complete source archive supports the same build commands without `.git`.
 Run the following commands from that source directory. The host installer supplies
-Incus and native build prerequisites; it does not install `uv` or Rust.
+Incus, chrony and native build prerequisites. Install `uv` and Rust separately.
+For an existing host check the time service before upgrading the broker.
+The broker account must be able to run `/usr/bin/chronyc -n -c tracking`
+with a synchronized source. See [UTC readiness](/operations/host-lifecycle#utc-readiness-after-sleep).
 
 ~~~bash
 sudo bash infra/install-host.sh --apply

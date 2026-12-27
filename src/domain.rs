@@ -192,6 +192,7 @@ pub enum ErrorCode {
     CapabilityDenied,
     BackendFailure,
     StorageFailure,
+    ClockUnsynced,
     WorkerUnavailable,
     UnknownEffect,
 }
@@ -206,6 +207,7 @@ impl ErrorCode {
             Self::CapabilityDenied => "capability_denied",
             Self::BackendFailure => "backend_failure",
             Self::StorageFailure => "storage_failure",
+            Self::ClockUnsynced => "clock_unsynced",
             Self::WorkerUnavailable => "worker_unavailable",
             Self::UnknownEffect => "unknown_effect",
         }
@@ -296,6 +298,15 @@ impl BrokerError {
         }
     }
     fn backend(error: BackendError) -> Self {
+        if matches!(error, BackendError::ClockUnsynced) {
+            return Self {
+                code: ErrorCode::ClockUnsynced,
+                message: "UTC could not be verified before guest dispatch".into(),
+                effect: Effect::None,
+                metrics: None,
+                backend_failure: Some(error.diagnostic()),
+            };
+        }
         Self {
             code: ErrorCode::BackendFailure,
             message: "backend operation failed; inspect operator diagnostics".into(),
@@ -839,6 +850,14 @@ impl Broker {
                 "backend returned a different computer owner",
             ));
         }
+        if let Err(error) = self
+            .backend
+            .ensure_clock(&backend, record.profile.kind)
+            .await
+        {
+            self.fail_backend(&id, epoch, &error).await?;
+            return Err(BrokerError::backend(error));
+        }
         let effects = self
             .update(&id, |record| {
                 let effects = record
@@ -1023,6 +1042,14 @@ impl Broker {
         Ok(definitions)
     }
 
+    async fn check_guest_clock(&self, record: &ComputerRecord) -> Result<(), BrokerError> {
+        let backend = record.backend.as_ref().ok_or_else(BrokerError::missing)?;
+        self.backend
+            .ensure_clock(backend, record.profile.kind)
+            .await
+            .map_err(BrokerError::backend)
+    }
+
     pub async fn call(
         &self,
         token: &str,
@@ -1100,6 +1127,9 @@ impl Broker {
                 })?,
             );
         }
+        // A host may have suspended with a valid grant. Resolve prior
+        // receipts above, then gate only new work before recording intent.
+        self.check_guest_clock(&record).await?;
         let lease = worker_lease(&record)?;
         self.update(&id, |record| {
             record.lifecycle.apply(ComputerInput::Touch {
@@ -1203,8 +1233,9 @@ impl Broker {
         let lock = self.computer_lock(&id).await;
         let _guard = lock.lock().await;
         self.authenticate(token).await?;
-        let expires_at_ms = expiry(self.clock.now_ms(), ttl_seconds)?;
         let record = self.record(&id).await?;
+        self.check_guest_clock(&record).await?;
+        let expires_at_ms = expiry(self.clock.now_ms(), ttl_seconds)?;
         let epoch = record.lifecycle.epoch;
         let effects = self
             .update(&id, |record| {

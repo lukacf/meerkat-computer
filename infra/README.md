@@ -22,7 +22,7 @@ Incus package. Containers require no nested virtualization. VM profiles require 
 usable `/dev/kvm`; on GCP choose a compatible machine type and enable nested
 virtualization when creating the host.
 
-The host installer includes Git, Make/C/C++ build prerequisites and kernel module
+The host installer includes chrony, Git, Make/C/C++ build prerequisites and kernel module
 tools. It loads `br_netfilter` and persists it in
 `/etc/modules-load.d/meerkat-computer.conf`, because Incus bridge filtering requires
 that module. A module-loading failure stops installation. Install the selected

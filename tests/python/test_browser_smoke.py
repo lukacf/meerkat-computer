@@ -210,3 +210,38 @@ async def test_acknowledged_click_is_counted_when_followup_observation_fails(tmp
         assert worker.journal.metrics()["clicks"] == 1
     finally:
         await worker.close()
+
+
+async def test_guest_browser_rejects_untrusted_https_after_start(tmp_path):
+    """Use a fresh, untrusted local certificate without altering any trust store."""
+    import asyncio
+    import shutil
+    import ssl
+    import subprocess
+
+    from meerkat_computer.browser import Browser
+    from playwright.async_api import Error
+
+    openssl = shutil.which("openssl")
+    if not openssl:
+        pytest.skip("openssl is required for the local TLS fixture")
+    cert, key = tmp_path / "cert.pem", tmp_path / "key.pem"
+    await asyncio.to_thread(subprocess.run,
+        [openssl, "req", "-new", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+         "-subj", "/CN=localhost", "-out", str(cert), "-keyout", str(key)],
+        check=True, capture_output=True, timeout=15,
+    )
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+    server = await asyncio.start_server(
+        lambda reader, writer: writer.close(), "127.0.0.1", 0, ssl=context
+    )
+    async with server:
+        port = server.sockets[0].getsockname()[1]
+        browser = Browser(tmp_path / "profile")
+        await browser.start()
+        try:
+            with pytest.raises(Error, match="ERR_CERT_"):
+                await browser.page.goto(f"https://127.0.0.1:{port}/")
+        finally:
+            await browser.close()

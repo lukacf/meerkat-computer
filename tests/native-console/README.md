@@ -2,14 +2,11 @@
 
 ## Released consumer availability
 
-The selected consumer is the official Meta `v0.9.0` release, published on
-2026-10-14. Its annotated tag resolves to commit
-`b275e0ed4fe61cf4ff43d16691c54efb17812919`, and its Core dependencies are exact
-registry versions `=0.9.0`. Core `v0.9.0` resolves to
-`a00bafaf1d862fb41112ff1f30312b350ad05246`. The native crate is `meerkat-meta`
-and its RPC namespace is `meta/`.
+The selected consumer is `meta/crates/meerkat-meta` from the official Meerkat
+`v0.9.33` release at `7f28d1791b5353e4929d625337019bc0c17e3ed2`. Core and Meta share the
+same workspace. The consumer uses the `meta/` RPC namespace.
 
-Preparation fetches the canonical `https://github.com/lukacf/meerkat-meta.git`
+Preparation fetches the canonical `https://github.com/lukacf/meerkat.git`
 repository and verifies the tag's exact commit, workspace release version,
 exact released Core dependencies and native Apps source files. Build and run
 checks retain those pins and verify the Computer candidate, consumer fixture,
@@ -33,7 +30,7 @@ loopback and the runner creates a fresh process group and temporary state.
 - Node, Rust, `uv`, Git and Chromium installed for Playwright.
 
 These are the already merged, then-unreleased native MCP Apps sources used for
-the historical receipt. These pins are no longer accepted for the 0.9.0 candidate. This harness does not
+the historical receipt. These pins are no longer accepted for the 0.9.33 candidate. This harness does not
 adopt a private HomeCore platform candidate or demonstrate deployed HomeCore
 acceptance.
 
@@ -56,7 +53,7 @@ Preparation fetches exact upstream sources into
 `.state/native-console-inputs/meta`, installs its locked Console dependencies and matching Chromium,
 and adds only this directory's consumer example. It refuses to overwrite an
 existing input directory. For local development, pass
-`NATIVE_CONSOLE_PREPARE_ARGS="--source /path/to/meerkat-meta --output /fresh/path"`
+`NATIVE_CONSOLE_PREPARE_ARGS="--source /path/to/meerkat --output /fresh/path"`
 to fetch from a local repository that has the pinned release tag.
 
 The explicit build target serializes both Rust builds with two jobs and an
@@ -109,7 +106,7 @@ serialize its typed completion cursor and wait outcome without inferring
 completion or exposing general runtime RPC methods. All app resolution,
 polling and resource reads use the stock Console routes.
 
-The first Meta 0.9.0 run exposed a stack overflow when the unoptimized fixture
+The first Meta 0.9.33 run exposed a stack overflow when the unoptimized fixture
 forwarded a completion read through the broad runtime RPC dispatcher. That
 failed run is retained separately. The narrow completion routes avoid this
 harness-path incompatibility; this acceptance does not qualify the broad RPC

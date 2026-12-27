@@ -19,8 +19,11 @@ Initial release candidate:
   and reattachment. The new persisted retirement phases require a compatible
   broker when rolling back. Retirement is not a purge of retained evidence.
 - Core machine dependencies and the SDK example now target the published
-  Meerkat 0.9.0 release. Native Console acceptance targets released Meta 0.9.0
-  with its new crate layout, RPC names and owning identity handle.
+  Meerkat 0.9.33 release. The Console acceptance fixture uses Meta from that
+  same workspace. Building requires Rust 1.97.0.
+- The Incus broker checks chrony and verifies VM UTC before granting control
+  and dispatching work, including after host sleep. Unverified time blocks
+  dispatch with `clock_unsynced`. Existing hosts need synchronized chrony.
 - Binary host/guest transfers with separate import/export capabilities, private
   staged file IDs, byte quotas, verified exports, operator CLI and Python APIs.
   Browser file-input uploads and recent guest-download listing stay within the

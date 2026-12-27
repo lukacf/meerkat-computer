@@ -10,17 +10,15 @@ alone does not qualify a particular host, image or consumer integration.
 
 ## Meerkat 0.9 integration
 
-The broker's machine DSL and schema pin the published Core `v0.9.0` commit
-`a00bafaf1d862fb41112ff1f30312b350ad05246`. The Python example uses
-`meerkat-sdk==0.9.0` with the released `rkat-rpc` 0.9.0 binary.
+The broker's machine DSL and schema pin the published Core `v0.9.33` commit
+`7f28d1791b5353e4929d625337019bc0c17e3ed2`. The Python example uses
+`meerkat-sdk==0.9.33` with the released `rkat-rpc` 0.9.33 binary.
 
-Native Console acceptance targets published Meta `v0.9.0`, commit
-`b275e0ed4fe61cf4ff43d16691c54efb17812919`, with its exact Core `=0.9.0`
-dependencies and native MCP Apps host. The repository formerly named
-`meerkat-mobkit` now redirects to `meerkat-meta`; the consumer crate is
-`meerkat-meta`. See the current qualification record below.
+The native Console fixture uses the `meerkat-meta` crate and MCP Apps host
+from the same release under `meta/`. Preparation verifies the commit and
+the exact workspace dependencies. See the dated qualification record below.
 
-### Released SDK limitations
+### Historical SDK limitations
 
 With `meerkat-sdk==0.9.0`, `read_session_history` can reject the runtime
 provider metadata `open_ai_assistant_message` after a successful OpenAI turn.
@@ -34,7 +32,7 @@ available. No patched SDK or replacement runtime is bundled here.
 | Surface | Current contract |
 | --- | --- |
 | Agent runtime | Meerkat remains responsible for models, turns and usage |
-| Broker host | Linux with Incus; local server or private GCP host |
+| Broker host | Linux with Incus and chrony on a local server or private GCP host |
 | Demand gateway | Optional always-on loopback service; exact-host wake and idle suspension |
 | Guest types | Unprivileged containers and VMs |
 | Native desktop | Linux X11 and AT-SPI |

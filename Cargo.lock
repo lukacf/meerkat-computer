@@ -478,7 +478,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1055,9 +1055,9 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "libc"
-version = "0.2.190"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce5d3ddc6d3fa000eb1536d85e147bfe31aacaba692ed6a876f95cb7c855be78"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libredox"
@@ -1118,8 +1118,8 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
 name = "meerkat-authorization-contracts"
-version = "0.9.0"
-source = "git+https://github.com/lukacf/meerkat.git?rev=a00bafaf1d862fb41112ff1f30312b350ad05246#a00bafaf1d862fb41112ff1f30312b350ad05246"
+version = "0.9.33"
+source = "git+https://github.com/lukacf/meerkat.git?rev=7f28d1791b5353e4929d625337019bc0c17e3ed2#7f28d1791b5353e4929d625337019bc0c17e3ed2"
 dependencies = [
  "meerkat-core",
  "serde",
@@ -1161,8 +1161,8 @@ dependencies = [
 
 [[package]]
 name = "meerkat-core"
-version = "0.9.0"
-source = "git+https://github.com/lukacf/meerkat.git?rev=a00bafaf1d862fb41112ff1f30312b350ad05246#a00bafaf1d862fb41112ff1f30312b350ad05246"
+version = "0.9.33"
+source = "git+https://github.com/lukacf/meerkat.git?rev=7f28d1791b5353e4929d625337019bc0c17e3ed2#7f28d1791b5353e4929d625337019bc0c17e3ed2"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1177,6 +1177,7 @@ dependencies = [
  "js-sys",
  "jsonschema",
  "parking_lot",
+ "rustix",
  "schemars",
  "serde",
  "serde_json",
@@ -1195,16 +1196,16 @@ dependencies = [
 
 [[package]]
 name = "meerkat-machine-dsl"
-version = "0.9.0"
-source = "git+https://github.com/lukacf/meerkat.git?rev=a00bafaf1d862fb41112ff1f30312b350ad05246#a00bafaf1d862fb41112ff1f30312b350ad05246"
+version = "0.9.33"
+source = "git+https://github.com/lukacf/meerkat.git?rev=7f28d1791b5353e4929d625337019bc0c17e3ed2#7f28d1791b5353e4929d625337019bc0c17e3ed2"
 dependencies = [
  "meerkat-machine-dsl-core",
 ]
 
 [[package]]
 name = "meerkat-machine-dsl-core"
-version = "0.9.0"
-source = "git+https://github.com/lukacf/meerkat.git?rev=a00bafaf1d862fb41112ff1f30312b350ad05246#a00bafaf1d862fb41112ff1f30312b350ad05246"
+version = "0.9.33"
+source = "git+https://github.com/lukacf/meerkat.git?rev=7f28d1791b5353e4929d625337019bc0c17e3ed2#7f28d1791b5353e4929d625337019bc0c17e3ed2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1213,14 +1214,16 @@ dependencies = [
 
 [[package]]
 name = "meerkat-machine-schema"
-version = "0.9.0"
-source = "git+https://github.com/lukacf/meerkat.git?rev=a00bafaf1d862fb41112ff1f30312b350ad05246#a00bafaf1d862fb41112ff1f30312b350ad05246"
+version = "0.9.33"
+source = "git+https://github.com/lukacf/meerkat.git?rev=7f28d1791b5353e4929d625337019bc0c17e3ed2#7f28d1791b5353e4929d625337019bc0c17e3ed2"
 dependencies = [
  "indexmap",
  "meerkat-authorization-contracts",
  "meerkat-core",
  "meerkat-machine-dsl",
  "serde",
+ "serde_json",
+ "sha2",
  "thiserror 2.0.21",
  "uuid",
 ]
@@ -1483,7 +1486,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1672,15 +1675,15 @@ checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
 
 [[package]]
 name = "rustix"
-version = "1.1.5"
+version = "1.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d"
+checksum = "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
 dependencies = [
  "bitflags",
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1804,9 +1807,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.151"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -2011,7 +2014,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

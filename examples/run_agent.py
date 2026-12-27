@@ -1,9 +1,9 @@
 """Host-side identity attachment using the existing Meerkat SDK agent loop.
 
 Install the optional SDK for this example with:
-uv run --with meerkat-sdk==0.9.0 python examples/run_agent.py --help
+uv run --with meerkat-sdk==0.9.33 python examples/run_agent.py --help
 
-Use the matching released rkat-rpc 0.9.0 executable with --rpc-binary.
+Use the matching released rkat-rpc 0.9.33 executable with --rpc-binary.
 """
 
 import argparse
@@ -70,6 +70,13 @@ async def run(args):
                     "ttl_seconds": args.lease_seconds, "takeover": args.takeover,
                 })
                 if not response.is_success:
+                    if response.status_code == 503:
+                        try:
+                            error = response.json().get("error")
+                        except (AttributeError, ValueError):
+                            error = None
+                        if isinstance(error, dict) and error.get("code") == "clock_unsynced":
+                            raise RuntimeError("Computer attachment failed: clock_unsynced")
                     raise RuntimeError("Computer attachment failed: " + str(response.status_code))
                 binding = response.json()
                 token = binding["token"]

@@ -27,7 +27,7 @@ behavior. Keep those receipts distinct in release notes.
 
 ## Prerequisites
 
-- Rust 1.94.1 with rustfmt and Clippy, selected by `rust-toolchain.toml`.
+- Rust 1.97.0 with rustfmt and Clippy, selected by `rust-toolchain.toml`.
 - uv 0.10.9, Python 3.11 or newer, Node.js 22, npm, Git and Make.
 - A C compiler and platform linker for the operator build.
 - Chromium installed by `make worker-browser`; Linux CI uses
@@ -40,7 +40,7 @@ the checkout. In a shared checkout, use a distinct `RUST_LANE_ID` and follow the
 machine's build-capacity coordination policy before starting heavy builds.
 
 The release profile uses `opt-level = 1` for `meerkat-machine-schema`, matching
-the [pinned Meerkat workspace's memory mitigation](https://github.com/lukacf/meerkat/blob/a00bafaf1d862fb41112ff1f30312b350ad05246/Cargo.toml).
+the [pinned Meerkat workspace's memory mitigation](https://github.com/lukacf/meerkat/blob/7f28d1791b5353e4929d625337019bc0c17e3ed2/Cargo.toml).
 Cargo ignores profile settings in dependency manifests, so this consuming root
 repeats the override. Upstream recorded 8.7 GB peak RSS at optimization level 3
 and 6.3 GB at level 1 on x86_64 with four build jobs on 2026-10-02; increasing
@@ -268,7 +268,7 @@ commit and validation of that commit.
 
 ## Before making the repository public
 
-The current integration targets released Core/SDK 0.9.0 and Meta 0.9.0.
+The current integration targets released Core/SDK 0.9.33 and Meta 0.9.33.
 Publication requires the exact candidate to pass the native Console and
 released-runtime model exercises above.
 Do not substitute an unreleased consumer or reuse a historical receipt.

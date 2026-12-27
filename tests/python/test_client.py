@@ -494,7 +494,7 @@ def invoke(broker, grant, operation):
 @pytest.mark.parametrize("operation", ["list", "call", "renew", "release"])
 @pytest.mark.parametrize("effect", ["none", "unknown"])
 @pytest.mark.parametrize(
-    "code", ["host_unavailable", "host_asleep", "host_busy", "host_effect_unknown"]
+    "code", ["host_unavailable", "host_asleep", "host_busy", "host_effect_unknown", "clock_unsynced"]
 )
 def test_host_errors_preserve_declared_effect_and_never_retry(broker, operation, effect, code):
     grant = broker.attach()

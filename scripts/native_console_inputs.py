@@ -64,7 +64,7 @@ def native_sources(source):
     if git(source, "status", "--porcelain", "--untracked-files=no"):
         raise ValueError("Native tracked source or Console assets have changed")
     validate_release_source(source)
-    fixture = source / "crates/meerkat-meta/examples/computer_native_acceptance.rs"
+    fixture = source / "meta/crates/meerkat-meta/examples/computer_native_acceptance.rs"
     if digest(fixture) != digest(ROOT / "tests/native-console/consumer.rs"):
         raise ValueError("Staged consumer source differs; copy and rebuild it")
     return {"git_revision": META_REV, "consumer_sha256": digest(fixture)}
