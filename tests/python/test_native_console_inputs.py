@@ -29,7 +29,7 @@ def test_native_release_gate_refuses_old_core_before_any_preparation(prepare, mo
     monkeypatch.setattr("sys.argv", ["prepare_native_console.py", "--output", str(output)])
     commands = []
     monkeypatch.setattr(prepare, "run", lambda *args: commands.append(args))
-    with pytest.raises(ValueError, match=r"v0\.8\.49.*0\.8\.51.*0\.9\.0"):
+    with pytest.raises(ValueError, match=r"v0\.8\.49.*0\.8\.51.*0\.9\.33"):
         prepare.main()
     assert not output.exists()
     assert commands == []
@@ -47,7 +47,7 @@ def test_native_build_gate_refuses_old_receipts_before_reading_sources(inputs, p
 def test_native_release_tag_and_core_version_are_exact_stable_versions(prepare, monkeypatch):
     monkeypatch.setattr(prepare, "CORE_VERSION", prepare.REQUIRED_CORE_VERSION)
     prepare.require_compatible_release()
-    for invalid in ("main", "v0.9.0-rc.1", "v0.9.0+private"):
+    for invalid in ("main", "v0.9.33-rc.1", "v0.9.33+private"):
         monkeypatch.setattr(prepare, "META_RELEASE", invalid)
         with pytest.raises(ValueError, match="stable release"):
             prepare.require_compatible_release()
@@ -55,12 +55,13 @@ def test_native_release_tag_and_core_version_are_exact_stable_versions(prepare, 
 
 def released_source(prepare, tmp_path):
     (tmp_path / "Cargo.toml").write_text(
-        '[workspace.package]\nversion = "' + prepare.META_RELEASE.removeprefix("v") + '"\n'
+        '[workspace.package]\nversion = "0.9.33"\n'
+        '[workspace.dependencies]\nmeerkat = { version = "=0.9.33", path = "crates/meerkat" }\n'
     )
-    manifest = tmp_path / "crates/meerkat-meta/Cargo.toml"
+    manifest = tmp_path / "meta/crates/meerkat-meta/Cargo.toml"
     manifest.parent.mkdir(parents=True)
-    manifest.write_text('[dependencies]\nmeerkat = { version = "=' + prepare.CORE_VERSION + '" }\n')
-    for name in ("console/mcp-apps-sandbox.cjs", "crates/meerkat-meta/src/http_console/mcp_apps.rs"):
+    manifest.write_text('[package]\nversion = "0.9.33"\n[dependencies]\nmeerkat.workspace = true\n')
+    for name in ("meta/console/mcp-apps-sandbox.cjs", "meta/crates/meerkat-meta/src/http_console/mcp_apps.rs"):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("fixture")
@@ -68,10 +69,10 @@ def released_source(prepare, tmp_path):
 
 
 def test_native_selection_targets_published_meta_09(prepare):
-    assert prepare.META_RELEASE == "v0.9.0"
-    assert prepare.META_REV == "b275e0ed4fe61cf4ff43d16691c54efb17812919"
-    assert prepare.CORE_REV == "a00bafaf1d862fb41112ff1f30312b350ad05246"
-    assert prepare.CORE_VERSION == prepare.REQUIRED_CORE_VERSION == "0.9.0"
+    assert prepare.META_RELEASE == "v0.9.33"
+    assert prepare.META_REV == "7f28d1791b5353e4929d625337019bc0c17e3ed2"
+    assert prepare.CORE_REV == "7f28d1791b5353e4929d625337019bc0c17e3ed2"
+    assert prepare.CORE_VERSION == prepare.REQUIRED_CORE_VERSION == "0.9.33"
 
 
 def test_prepare_uses_released_meta_tag_and_new_crate_layout(prepare, monkeypatch, tmp_path):
@@ -82,28 +83,28 @@ def test_prepare_uses_released_meta_tag_and_new_crate_layout(prepare, monkeypatc
         commands.append(argv)
         if argv[:2] == ["git", "checkout"]:
             released_source(prepare, cwd)
-            (cwd / "crates/meerkat-meta/examples").mkdir()
+            (cwd / "meta/crates/meerkat-meta/examples").mkdir()
 
     monkeypatch.setattr(prepare, "run", command)
     monkeypatch.setattr(prepare.subprocess, "check_output", lambda *a, **kw: prepare.META_REV)
     monkeypatch.setattr("sys.argv", ["prepare_native_console.py", "--output", str(output)])
     prepare.main()
     fetch = next(argv for argv in commands if argv[:2] == ["git", "fetch"])
-    assert fetch[-2:] == ["https://github.com/lukacf/meerkat-meta.git", "refs/tags/v0.9.0"]
-    assert (output / "crates/meerkat-meta/examples/computer_native_acceptance.rs").is_file()
+    assert fetch[-2:] == ["https://github.com/lukacf/meerkat.git", "refs/tags/v0.9.33"]
+    assert (output / "meta/crates/meerkat-meta/examples/computer_native_acceptance.rs").is_file()
     receipt = json.loads((tmp_path / "inputs.json").read_text())
     assert receipt["meta_revision"] == prepare.META_REV
     assert "-p meerkat-meta" in receipt["build_command"]
-    assert receipt["core_version"] == "0.9.0"
+    assert receipt["core_version"] == "0.9.33"
 
 
 def test_native_manifest_rejects_git_or_floating_core_dependencies(prepare, monkeypatch, tmp_path):
     monkeypatch.setattr(prepare, "CORE_VERSION", prepare.REQUIRED_CORE_VERSION)
     manifest = released_source(prepare, tmp_path)
     prepare.validate_release_source(tmp_path)
-    for dependency in ('"0.9"', '{ version = "=0.9.0", git = "https://example.test/core" }',
-                       '{ version = "=0.9.0", path = "../private-core" }'):
-        manifest.write_text('[dependencies]\nmeerkat = ' + dependency + '\n')
+    for dependency in ('"0.9"', '{ version = "=0.9.33", git = "https://example.test/core" }',
+                       '{ version = "=0.9.33", path = "../private-core" }'):
+        manifest.write_text('[package]\nversion = "0.9.33"\n[dependencies]\nmeerkat = ' + dependency + '\n')
         with pytest.raises(ValueError, match="released Meerkat"):
             prepare.validate_release_source(tmp_path)
 
@@ -111,10 +112,10 @@ def test_native_manifest_rejects_git_or_floating_core_dependencies(prepare, monk
 def test_native_manifest_requires_actual_apps_host_and_matching_release(prepare, monkeypatch, tmp_path):
     monkeypatch.setattr(prepare, "CORE_VERSION", prepare.REQUIRED_CORE_VERSION)
     released_source(prepare, tmp_path)
-    (tmp_path / "console/mcp-apps-sandbox.cjs").unlink()
+    (tmp_path / "meta/console/mcp-apps-sandbox.cjs").unlink()
     with pytest.raises(ValueError, match="MCP Apps"):
         prepare.validate_release_source(tmp_path)
-    (tmp_path / "Cargo.toml").write_text('[workspace.package]\nversion = "0.9.0-rc.1"\n')
+    (tmp_path / "Cargo.toml").write_text('[workspace.package]\nversion = "0.9.33-rc.1"\n')
     with pytest.raises(ValueError, match="release version"):
         prepare.validate_release_source(tmp_path)
 
@@ -334,3 +335,26 @@ def test_native_fixture_exposes_only_narrow_control_routes():
         "/state", "/completion", "/release"
     }
     assert "handle_unified_rpc_json" not in source
+
+
+def test_native_workspace_requires_matching_release_revision(prepare, monkeypatch):
+    monkeypatch.setattr(prepare, "CORE_REV", "0" * 40)
+    with pytest.raises(ValueError, match="same release"):
+        prepare.require_compatible_release()
+
+
+@pytest.mark.parametrize(
+    "drift",
+    [
+        '{ version = "0.9", path = "crates/meerkat" }',
+        '{ version = "=0.9.33", path = "../meerkat" }',
+        '{ version = "=0.9.33", git = "https://example.test/core" }',
+    ],
+)
+def test_native_workspace_rejects_external_or_floating_core(prepare, tmp_path, drift):
+    released_source(prepare, tmp_path)
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace.package]\nversion = "0.9.33"\n[workspace.dependencies]\nmeerkat = ' + drift
+    )
+    with pytest.raises(ValueError, match="released Meerkat"):
+        prepare.validate_release_source(tmp_path)

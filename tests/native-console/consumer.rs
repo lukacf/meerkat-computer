@@ -124,7 +124,7 @@ impl LlmClient for ScriptedModel {
                 StopReason::EndTurn
             };
             yield Ok(LlmEvent::UsageUpdate { usage });
-            yield Ok(LlmEvent::Done { outcome: LlmDoneOutcome::Success { stop_reason: reason } });
+            yield Ok(LlmEvent::Done { outcome: LlmDoneOutcome::success(reason) });
         })
     }
     async fn health_check(&self) -> Result<(), LlmError> {

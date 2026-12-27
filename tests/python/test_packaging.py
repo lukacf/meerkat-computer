@@ -234,7 +234,7 @@ def test_bundle_uses_the_current_compiler_artifact_not_a_stale_host_path(
         if args == ["uv", "--version"]:
             return SimpleNamespace(stdout="uv 0.10.9")
         if args == ["rustc", "-vV"]:
-            return SimpleNamespace(stdout="rustc 1.94.1\nhost: aarch64-apple-darwin\n")
+            return SimpleNamespace(stdout="rustc 1.97.0\nhost: aarch64-apple-darwin\n")
         if args[0].endswith("repo-cargo"):
             if args[1] == "--print-env":
                 return SimpleNamespace(stdout=f"CARGO_TARGET_DIR={stale_root}\n")
@@ -389,3 +389,14 @@ def test_source_archive_cargo_wrapper_does_not_need_git_metadata(tmp_path):
     assert values["repo_root"] == str(source)
     assert not Path(values["CARGO_TARGET_DIR"]).is_relative_to(source)
     assert values["lane_key"] == "package-wrapper-test"
+
+
+def test_machine_dependencies_follow_released_core():
+    manifest = tomllib.loads((ROOT / "Cargo.toml").read_text())
+    lock = tomllib.loads((ROOT / "Cargo.lock").read_text())
+    revision = "7f28d1791b5353e4929d625337019bc0c17e3ed2"
+    for name in ("meerkat-machine-dsl", "meerkat-machine-schema"):
+        assert manifest["dependencies"][name]["rev"] == revision
+        package, = [entry for entry in lock["package"] if entry["name"] == name]
+        assert package["version"] == "0.9.33"
+        assert package["source"].endswith("#" + revision)

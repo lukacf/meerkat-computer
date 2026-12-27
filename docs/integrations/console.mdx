@@ -21,7 +21,7 @@ integration. Broker operation and credential administration remain described in
 [security and administrator access](/operations/security) and [website credentials](/guides/credentials).
 
 <Note>
-Meta 0.9.0 includes the native Apps host. Each embedding product must enable
+Meta 0.9.33 includes the native Apps host. Each embedding product must enable
 and qualify its own integration.
 The dated installed-package acceptance below is tied to its exact source and
 artifacts. Deployed HomeCore has native inline preview disabled and unqualified;
@@ -243,10 +243,8 @@ provides the complete commands and required inputs. Use
 receipt, then `make smoke-native-console` with that receipt, the matching wheel
 and both binary paths. The smoke target does not build Rust.
 
-The harness selects released Meta 0.9.0 at
-`b275e0ed4fe61cf4ff43d16691c54efb17812919` and exact Core 0.9.0 registry
-dependencies. The matching Core release commit is
-`a00bafaf1d862fb41112ff1f30312b350ad05246`. Use fresh input
+The harness selects Core and Meta from the released Meerkat 0.9.33 workspace
+at `7f28d1791b5353e4929d625337019bc0c17e3ed2`. Use fresh input
 and evidence directories; source, binary or wheel drift requires renewed inputs.
 The runbook uses `--poll-seconds 66` and asserts a completed poll for each widget
 after 60 seconds. Its default eight-second smoke does not establish that longer
@@ -269,18 +267,17 @@ timing limitation is reported separately from Computer's package acceptance.
 
 ## Pinned upstream contracts
 
-The current integration uses released [Core 0.9.0](https://github.com/lukacf/meerkat/releases/tag/v0.9.0)
-and [Meta 0.9.0](https://github.com/lukacf/meerkat-meta/releases/tag/v0.9.0).
+Core and Meta ship together in [Meerkat 0.9.33](https://github.com/lukacf/meerkat/releases/tag/v0.9.33).
 The native acceptance fixture compiles inside the exact released Meta checkout;
 its identity context retains Meta's owning public runtime handle. It uses
 `meta/` RPC names and the `meerkat-meta` crate. No upstream source patch is applied.
 
-- [Released Console guide](https://github.com/lukacf/meerkat-meta/blob/b275e0ed4fe61cf4ff43d16691c54efb17812919/docs/guides/console.mdx): host configuration, admission, replay and supported capabilities.
-- [Bundled sandbox proxy](https://github.com/lukacf/meerkat-meta/blob/b275e0ed4fe61cf4ff43d16691c54efb17812919/console/mcp-apps-sandbox.cjs): origin allowlist, loopback default and CSP construction.
-- [Native Apps HTTP host](https://github.com/lukacf/meerkat-meta/blob/b275e0ed4fe61cf4ff43d16691c54efb17812919/crates/meerkat-meta/src/http_console/mcp_apps.rs): authenticated native App operations.
-- [Core realm MCP configuration](https://github.com/lukacf/meerkat/blob/a00bafaf1d862fb41112ff1f30312b350ad05246/crates/meerkat-core/src/mcp_config.rs): ordinary realm registrations.
-- [Member profile attachment](https://github.com/lukacf/meerkat/blob/a00bafaf1d862fb41112ff1f30312b350ad05246/crates/meerkat-mob/src/build.rs): durable profile MCP registrations.
-- [Apps client factory](https://github.com/lukacf/meerkat/blob/a00bafaf1d862fb41112ff1f30312b350ad05246/crates/meerkat-mcp/src/apps.rs): native UI extension negotiation.
+- [Released Console guide](https://github.com/lukacf/meerkat/blob/7f28d1791b5353e4929d625337019bc0c17e3ed2/docs/meta/guides/console.mdx): host configuration, admission, replay and supported capabilities.
+- [Bundled sandbox proxy](https://github.com/lukacf/meerkat/blob/7f28d1791b5353e4929d625337019bc0c17e3ed2/meta/console/mcp-apps-sandbox.cjs): origin allowlist, loopback default and CSP construction.
+- [Native Apps HTTP host](https://github.com/lukacf/meerkat/blob/7f28d1791b5353e4929d625337019bc0c17e3ed2/meta/crates/meerkat-meta/src/http_console/mcp_apps.rs): authenticated native App operations.
+- [Core realm MCP configuration](https://github.com/lukacf/meerkat/blob/7f28d1791b5353e4929d625337019bc0c17e3ed2/crates/meerkat-core/src/mcp_config.rs): ordinary realm registrations.
+- [Member profile attachment](https://github.com/lukacf/meerkat/blob/7f28d1791b5353e4929d625337019bc0c17e3ed2/crates/meerkat-mob/src/build.rs): durable profile MCP registrations.
+- [Apps client factory](https://github.com/lukacf/meerkat/blob/7f28d1791b5353e4929d625337019bc0c17e3ed2/crates/meerkat-mcp/src/apps.rs): native UI extension negotiation.
 
 Earlier pre-release pins and their results remain in the dated verification
 record. They do not qualify another package version or the deployed HomeCore

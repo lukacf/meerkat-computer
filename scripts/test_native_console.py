@@ -63,7 +63,7 @@ def main():
     verify_build(builds["broker"], args.broker_binary, computer_sources())
     verify_build(builds["consumer"], args.consumer_binary, native_sources(source))
     inspect_wheel(wheel, ROOT)
-    consumer_source = source / "crates/meerkat-meta/examples/computer_native_acceptance.rs"
+    consumer_source = source / "meta/crates/meerkat-meta/examples/computer_native_acceptance.rs"
     if digest(consumer_source) != digest(ROOT / "tests/native-console/consumer.rs"):
         parser.error("Staged consumer source differs; copy and rebuild it before acceptance")
     output.mkdir(parents=True)
@@ -146,7 +146,7 @@ def main():
             "python": str(python),
             "brokerBinary": str(broker_binary),
             "consumerBinary": str(consumer_binary),
-            "metaSource": str(source),
+            "metaSource": str(source / "meta"),
             "metaRelease": META_RELEASE,
             "metaRevision": META_REV,
             "coreRevision": CORE_REV,

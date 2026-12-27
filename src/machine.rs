@@ -70,8 +70,23 @@ machine! {
             guard {
                 self.epoch < 9223372036854775807
                 && expires_at_ms > now_ms
-                && (self.phase == Phase::Stopped || self.phase == Phase::Idle || self.phase == Phase::Faulted
-                    || (self.phase == Phase::Leased && (self.expires_at_ms <= now_ms || takeover)))
+                && (self.phase == Phase::Stopped || self.phase == Phase::Idle || self.phase == Phase::Faulted)
+            }
+            update {
+                self.epoch += 1;
+                self.expires_at_ms = expires_at_ms;
+                self.last_active_ms = now_ms;
+            }
+            to Preparing
+            emit StartBackend
+        }
+        transition ReplaceExistingLease {
+            on input Attach { now_ms, expires_at_ms, takeover }
+            guard {
+                self.epoch < 9223372036854775807
+                && expires_at_ms > now_ms
+                && self.phase == Phase::Leased
+                && (self.expires_at_ms <= now_ms || takeover)
             }
             update {
                 self.epoch += 1;

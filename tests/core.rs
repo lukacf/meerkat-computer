@@ -23,6 +23,7 @@ mod server;
 
 #[derive(Default)]
 struct TestBackend {
+    unsynced: AtomicBool,
     checkpoints: AtomicUsize,
     restores: AtomicUsize,
     releases: AtomicUsize,
@@ -43,6 +44,12 @@ struct TestBackend {
 }
 #[async_trait]
 impl Backend for TestBackend {
+    async fn ensure_clock(&self, _: &BackendComputer, _: ComputerKind) -> Result<(), BackendError> {
+        if self.unsynced.load(Ordering::SeqCst) {
+            return Err(BackendError::ClockUnsynced);
+        }
+        Ok(())
+    }
     async fn resume_fork_source(&self, _: &BackendComputer, _: &str) -> Result<(), BackendError> {
         self.resumes.fetch_add(1, Ordering::SeqCst);
         Ok(())
@@ -1353,4 +1360,33 @@ async fn retirement_rejects_fork_sources_and_children_before_effects() {
             "stopped"
         );
     }
+}
+
+#[tokio::test]
+async fn unsynced_clock_blocks_grants_and_navigation_but_preserves_receipts() {
+    let dir = TempDir::new().unwrap();
+    let (broker, backend, worker, _) = broker(&dir).await;
+    backend.unsynced.store(true, Ordering::SeqCst);
+    let err = broker
+        .attach(request("cold", "session", 0))
+        .await
+        .err()
+        .unwrap();
+    assert_eq!((err.code(), err.effect()), ("clock_unsynced", "none"));
+    assert!(worker.leases.lock().await.is_empty());
+    backend.unsynced.store(false, Ordering::SeqCst);
+    let active = broker.attach(request("cold", "session", 0)).await.unwrap();
+    broker.call(&active.token, call("earlier")).await.unwrap();
+    backend.unsynced.store(true, Ordering::SeqCst);
+    broker.call(&active.token, call("earlier")).await.unwrap();
+    let mut navigation = call("first-after-resume");
+    navigation.name = "browser_navigate".into();
+    navigation.arguments = json!({"url":"https://example.test/"});
+    let err = broker.call(&active.token, navigation).await.unwrap_err();
+    assert_eq!((err.code(), err.effect()), ("clock_unsynced", "none"));
+    assert_eq!(
+        broker.renew(&active.token, 300).await.unwrap_err().code(),
+        "clock_unsynced"
+    );
+    assert_eq!(worker.calls.load(Ordering::SeqCst), 1);
 }

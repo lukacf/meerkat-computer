@@ -373,3 +373,23 @@ async fn backend_diagnostics_accept_state_written_before_the_optional_history_fi
     assert!(restored[0].get("last_backend_failure").is_none());
     assert_eq!(guest.ensures.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn clock_failure_reports_unavailable_before_any_grant() {
+    let dir = TempDir::new().unwrap();
+    let guest = Arc::new(Guest::default());
+    *guest.error.lock().await = Some(BackendError::ClockUnsynced);
+    let broker = open(&dir, &guest).await;
+    let (status, body) = http(
+        &broker,
+        "POST",
+        "/v1/attachments",
+        OPERATOR,
+        serde_json::to_value(request("unsynced")).unwrap(),
+    )
+    .await;
+    assert_eq!(status, 503);
+    assert_eq!(body["error"]["code"], "clock_unsynced");
+    assert_eq!(body["error"]["effect"], "none");
+    assert_eq!(guest.grants.load(Ordering::SeqCst), 0);
+}

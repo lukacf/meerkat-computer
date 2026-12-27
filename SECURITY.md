@@ -13,7 +13,7 @@ outside the repository.
 
 ## Supported scope
 
-The current line is the 0.1.0 candidate. Use its exact commit and artifact
+The current line is 0.1.0. Use its exact commit and artifact
 manifest when reporting a problem. There is no long-term support or response-time
 commitment for historical snapshots. Follow [RELEASING.md](RELEASING.md) for
 upgrades and rollback, and retain the previous verified artifacts and config.

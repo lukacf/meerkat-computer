@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.94.1"
+          toolchain: "1.97.0"
           components: rustfmt, clippy
       - uses: astral-sh/setup-uv@v6
         with:
@@ -39,8 +39,8 @@ jobs:
             ${{ env.CARGO_HOME }}/registry
             ${{ env.CARGO_HOME }}/git
             ${{ env.CARGO_TARGET_DIR }}
-          key: rust-${{ runner.os }}-1.94.1-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-          restore-keys: rust-${{ runner.os }}-1.94.1-${{ hashFiles('Cargo.lock') }}-
+          key: rust-${{ runner.os }}-1.97.0-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-${{ runner.os }}-1.97.0-${{ hashFiles('Cargo.lock') }}-
       - run: make check test-rust lint-rust
       - run: uv sync --locked --group dev
       - run: uv run --locked python scripts/install_ci_chromium.py

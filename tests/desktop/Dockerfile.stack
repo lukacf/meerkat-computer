@@ -1,5 +1,5 @@
 ARG DESKTOP_TEST_IMAGE=meerkat-computer-desktop-test:local
-FROM rust:1.94.1-bookworm AS rust-toolchain
+FROM rust:1.97.0-bookworm AS rust-toolchain
 FROM ${DESKTOP_TEST_IMAGE}
 
 USER root

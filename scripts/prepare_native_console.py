@@ -14,13 +14,12 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-# These are released sources, not the historical unreleased MCP Apps candidate.
-# Update all release pins together only after a compatible stable Meta release.
-META_RELEASE = "v0.9.0"
-META_REV = "b275e0ed4fe61cf4ff43d16691c54efb17812919"
-CORE_REV = "a00bafaf1d862fb41112ff1f30312b350ad05246"
-CORE_VERSION = "0.9.0"
-REQUIRED_CORE_VERSION = "0.9.0"
+# Core and Meta ship in the same workspace as of this release.
+META_RELEASE = "v0.9.33"
+META_REV = "7f28d1791b5353e4929d625337019bc0c17e3ed2"
+CORE_REV = "7f28d1791b5353e4929d625337019bc0c17e3ed2"
+CORE_VERSION = "0.9.33"
+REQUIRED_CORE_VERSION = "0.9.33"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -34,25 +33,37 @@ def require_compatible_release():
             "Wait for a compatible stable Meta release with native MCP Apps; "
             "unreleased source and historical receipts do not qualify this candidate."
         )
+    if META_REV != CORE_REV or META_RELEASE != "v" + CORE_VERSION:
+        raise ValueError("Core and Meta must come from the same release")
 
 
 def validate_release_source(source):
     workspace = tomllib.loads((source / "Cargo.toml").read_text())
     if workspace.get("workspace", {}).get("package", {}).get("version") != META_RELEASE[1:]:
         raise ValueError("Native source has a different release version")
-    manifest = tomllib.loads((source / "crates/meerkat-meta/Cargo.toml").read_text())
-    dependencies = {
-        name: dependency for name, dependency in manifest.get("dependencies", {}).items()
-        if name == "meerkat" or name.startswith("meerkat-")
-    }
-    if "meerkat" not in dependencies or any(
-        (dependency if isinstance(dependency, str) else dependency.get("version"))
-        != "=" + CORE_VERSION
-        or (isinstance(dependency, dict) and {"git", "path"}.intersection(dependency))
-        for dependency in dependencies.values()
-    ):
-        raise ValueError("Native source must use the exact released Meerkat crate versions")
-    for name in ("console/mcp-apps-sandbox.cjs", "crates/meerkat-meta/src/http_console/mcp_apps.rs"):
+    manifest = tomllib.loads((source / "meta/crates/meerkat-meta/Cargo.toml").read_text())
+    if manifest.get("package", {}).get("version") != CORE_VERSION:
+        raise ValueError("Native crate has a different release version")
+    # Core and Meta now ship in one pinned workspace. Only workspace-local
+    # bindings to the exact Core crates in that release are accepted.
+    dependencies = manifest["dependencies"]
+    if "meerkat" not in dependencies:
+        raise ValueError("Missing released Meerkat dependency")
+    for name, binding in dependencies.items():
+        if name != "meerkat" and not name.startswith("meerkat-"):
+            continue
+        dep = workspace["workspace"].get("dependencies", {}).get(name, {})
+        if (
+            not isinstance(binding, dict)
+            or binding.get("workspace") is not True
+            or {"git", "path", "version"}.intersection(binding)
+            or not isinstance(dep, dict)
+            or dep.get("version") != "=" + CORE_VERSION
+            or dep.get("path") != f"crates/{name}"
+            or {"git", "package", "registry"}.intersection(dep)
+        ):
+            raise ValueError("Native source must use the exact released Meerkat crate versions")
+    for name in ("meta/console/mcp-apps-sandbox.cjs", "meta/crates/meerkat-meta/src/http_console/mcp_apps.rs"):
         if not (source / name).is_file():
             raise ValueError("Released Meta source does not include the native MCP Apps host")
 
@@ -63,7 +74,7 @@ def run(command, cwd, env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", default="https://github.com/lukacf/meerkat-meta.git")
+    parser.add_argument("--source", default="https://github.com/lukacf/meerkat.git")
     parser.add_argument("--output", type=Path, default=ROOT / ".state/native-console-inputs/meta")
     args = parser.parse_args()
     require_compatible_release()
@@ -82,10 +93,10 @@ def main():
         raise RuntimeError("Native Console source revision did not match")
     validate_release_source(output)
     source = ROOT / "tests/native-console/consumer.rs"
-    destination = output / "crates/meerkat-meta/examples/computer_native_acceptance.rs"
+    destination = output / "meta/crates/meerkat-meta/examples/computer_native_acceptance.rs"
     shutil.copyfile(source, destination)
-    run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], output / "console", env)
-    run(["node", "node_modules/playwright/cli.js", "install", "chromium"], output / "console", env)
+    run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], output / "meta/console", env)
+    run(["node", "node_modules/playwright/cli.js", "install", "chromium"], output / "meta/console", env)
     receipt = {
         "meta_release": META_RELEASE,
         "meta_revision": actual,

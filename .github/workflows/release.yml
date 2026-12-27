@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.94.1"
+          toolchain: "1.97.0"
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.10.9"
@@ -34,10 +34,10 @@ jobs:
             ${{ env.CARGO_HOME }}/registry
             ${{ env.CARGO_HOME }}/git
             ${{ env.CARGO_TARGET_DIR }}
-          key: release-${{ runner.os }}-1.94.1-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: release-${{ runner.os }}-1.97.0-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            release-${{ runner.os }}-1.94.1-${{ hashFiles('Cargo.lock') }}-
-            rust-${{ runner.os }}-1.94.1-${{ hashFiles('Cargo.lock') }}-
+            release-${{ runner.os }}-1.97.0-${{ hashFiles('Cargo.lock') }}-
+            rust-${{ runner.os }}-1.97.0-${{ hashFiles('Cargo.lock') }}-
       - name: Build and verify candidate artifacts
         run: make release-artifacts RELEASE_OUTPUT=.state/release-candidate
       - uses: actions/upload-artifact@v4

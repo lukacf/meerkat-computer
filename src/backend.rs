@@ -11,6 +11,7 @@ use tokio::{
     time::{sleep, timeout},
 };
 
+mod clock;
 pub mod fork;
 pub use fork::BackendCheckpoint;
 
@@ -91,6 +92,8 @@ pub enum BackendError {
     OwnershipMismatch { instance: String },
     #[error("computer admission denied: {reason}")]
     AdmissionDenied { reason: String },
+    #[error("clock_unsynced")]
+    ClockUnsynced,
     #[error("worker did not become ready for {instance}")]
     WorkerNotReady { instance: String },
     #[error("invalid backend state: {0}")]
@@ -187,7 +190,9 @@ impl BackendError {
             Self::CommandTimeout { .. } => Category::CommandTimeout,
             Self::OwnershipMismatch { .. } => Category::OwnershipMismatch,
             Self::AdmissionDenied { .. } => Category::AdmissionDenied,
-            Self::WorkerNotReady { .. } => Category::WorkerNotReady,
+            // Preserve the persisted diagnostic vocabulary across rollback.
+            // The wire response carries the more specific clock_unsynced code.
+            Self::ClockUnsynced | Self::WorkerNotReady { .. } => Category::WorkerNotReady,
             Self::InvalidBackendState(_) => Category::InvalidBackendState,
             Self::Io(_) => Category::Io,
         };
@@ -208,6 +213,15 @@ impl BackendError {
 
 #[async_trait]
 pub trait Backend: Send + Sync {
+    /// Local process backends share the caller's clock. Isolated backends
+    /// must establish UTC before a grant or new guest operation.
+    async fn ensure_clock(
+        &self,
+        _computer: &BackendComputer,
+        _kind: ComputerKind,
+    ) -> Result<(), BackendError> {
+        Ok(())
+    }
     async fn supports_full_state_fork(
         &self,
         _spec: &ComputerSpec,
@@ -1199,6 +1213,13 @@ impl IncusBackend {
 
 #[async_trait]
 impl Backend for IncusBackend {
+    async fn ensure_clock(
+        &self,
+        computer: &BackendComputer,
+        kind: ComputerKind,
+    ) -> Result<(), BackendError> {
+        clock::ensure(self, computer, kind).await
+    }
     async fn supports_full_state_fork(
         &self,
         spec: &ComputerSpec,
@@ -2567,7 +2588,7 @@ else:
         );
     }
 
-    fn pool() -> PoolConfig {
+    pub(super) fn pool() -> PoolConfig {
         PoolConfig {
             backend: "incus".into(),
             incus_binary: "incus".into(),

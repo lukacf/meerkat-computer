@@ -106,3 +106,41 @@ fn retirement_snapshot_recovery_never_replays_a_destructive_effect() {
         );
     }
 }
+
+#[test]
+fn attachment_from_restored_snapshot_fences_only_expired_or_explicitly_replaced_leases() {
+    for (phase, until, takeover, allowed) in [
+        ("stopped", 0, false, true),
+        ("idle", 0, false, true),
+        ("faulted", 0, false, true),
+        ("leased", 101, false, false),
+        ("leased", 101, true, true),
+        ("leased", 100, false, true),
+        ("leased", 99, false, true),
+        ("preparing", 0, true, false),
+    ] {
+        let raw = serde_json::json!({
+            "phase": phase, "epoch": 7, "expires_at_ms": until, "last_active_ms": 20
+        });
+        let mut state: LifecycleSnapshot = serde_json::from_value(raw.clone()).unwrap();
+        let result = state.apply_with_effects(ComputerInput::Attach {
+            now_ms: 100,
+            expires_at_ms: 200,
+            takeover,
+        });
+        if allowed {
+            assert!(matches!(
+                result.unwrap().as_slice(),
+                [ComputerEffect::StartBackend]
+            ));
+            assert_eq!(state.phase_label(), "preparing");
+            assert_eq!(
+                (state.epoch, state.expires_at_ms, state.last_active_ms),
+                (8, 200, 100)
+            );
+        } else {
+            assert!(result.is_err());
+            assert_eq!(serde_json::to_value(state).unwrap(), raw);
+        }
+    }
+}

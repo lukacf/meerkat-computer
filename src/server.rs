@@ -108,6 +108,7 @@ impl From<BrokerError> for HttpError {
             }
             "capacity_exhausted" | "capacity" => StatusCode::TOO_MANY_REQUESTS,
             "storage_error" | "storage_failure" | "internal" => StatusCode::INTERNAL_SERVER_ERROR,
+            "clock_unsynced" => StatusCode::SERVICE_UNAVAILABLE,
             "backend_error" | "backend_failure" | "worker_unavailable" => StatusCode::BAD_GATEWAY,
             _ => StatusCode::CONFLICT,
         };

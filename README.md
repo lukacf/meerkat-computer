@@ -19,9 +19,9 @@ It handles the computer attachment, tools and cleanup for you.
 **Once per host:** set up a [Linux server](docs/deployment/local-linux.mdx) or
 [GCP host](docs/deployment/gcp.mdx) with the `browser` profile. On your client,
 you need Python 3.11+, [uv](https://docs.astral.sh/uv/) and a compatible
-[Meerkat 0.9.0](https://github.com/lukacf/meerkat/releases/tag/v0.9.0)
-`rkat-rpc` on your PATH. The broker and example target Core/SDK 0.9.0.
-The optional inline preview targets [Meta 0.9.0](https://github.com/lukacf/meerkat-meta/releases/tag/v0.9.0).
+[Meerkat 0.9.33](https://github.com/lukacf/meerkat/releases/tag/v0.9.33)
+`rkat-rpc` on your PATH. The broker and example target Core/SDK 0.9.33.
+The optional inline preview targets [Meta 0.9.33](https://github.com/lukacf/meerkat/releases/tag/v0.9.33).
 See [compatibility](docs/reference/compatibility.mdx) for tested scope and limitations.
 
 ### 1. Get the client
@@ -79,7 +79,7 @@ integration path.
 Replace `YOUR_OPENAI_MODEL` with a model available to your account, then run:
 
 ```bash
-uv run --locked --with meerkat-sdk==0.9.0 python examples/run_agent.py \
+uv run --locked --with meerkat-sdk==0.9.33 python examples/run_agent.py \
   --owner-file .state/first-agent/owner.json \
   --runtime-generation 1 \
   --provider openai --model YOUR_OPENAI_MODEL \
@@ -154,7 +154,7 @@ your next step:
 | Operate a pool or diagnose a failed request | [Operations](docs/operations/lifecycle.mdx), [troubleshooting](docs/operations/troubleshooting.mdx) |
 | Inspect exact flags, tools or configuration | [CLI](docs/reference/cli.mdx), [tools](docs/reference/tools.mdx), [configuration](docs/reference/configuration.mdx) |
 
-**Status:** 0.1.0 release candidate, distributed from source. Linux guests are supported; the
+**Status:** 0.1.0. Use the pinned source or [verified release artifacts](https://github.com/lukacf/meerkat-computer/releases). Linux guests are supported; the
 Console preview requires native MCP Apps support and consumer adoption.
 See [compatibility](docs/reference/compatibility.mdx),
 [changelog](CHANGELOG.md) and [verification](VERIFICATION.md) for tested scope

@@ -106,6 +106,7 @@ _ERROR_CODES = frozenset(
         "backend_error",
         "backend_failure",
         "worker_unavailable",
+        "clock_unsynced",
         "host_unavailable",
         "host_asleep",
         "host_busy",

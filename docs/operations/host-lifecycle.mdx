@@ -77,6 +77,28 @@ Start the installed binary under your service supervisor:
 rkat-computer gateway --config /etc/meerkat-computer/gateway.toml
 ```
 
+## UTC readiness after sleep
+
+Gateway health confirms broker connectivity only. On attach, renewal and
+new guest operations the Incus broker checks the host's chrony tracking
+report. It requires normal synchronization, a reference no more than one
+hour old and at most 500 ms of estimated clock error. A resumed host may
+take time to select a source again. Check `chronyc -n tracking` on the host.
+
+Containers share host time. For VMs the broker reads UTC through the Incus
+agent, checks the exact running instance again before a step, and uses
+GNU `date` inside that VM only. A separate read must be within 1.5 seconds
+of both host timestamps bracketing the read. Clock correction requires no
+guest network access or worker privileges. TLS certificate validation stays
+enabled.
+
+The clock check has its own deadline of 10 seconds or the pool readiness
+timeout, whichever is shorter. HTTP 503 `clock_unsynced` with effect `none`
+means the requested guest operation was withheld. The host or VM may already
+have started. Inspect the broker's clock offset and reference timestamp logs,
+chrony, and the guest agent before requesting new work. Existing receipts
+remain available. Never replay a previous `unknown_effect` navigation.
+
 ## Keep host and guest credentials separate
 
 Supply a separate random host token through the configured environment variable,

@@ -75,6 +75,27 @@ settings. Follow its exact prerequisites in the
 An agent with guest root can tamper with guest logs. Collect benchmark requests
 and evaluator truth outside the guest when integrity matters.
 
+## Verify UTC after a cold boot and a resume
+
+Use a dedicated test host, an Incus VM and an independent UTC reference.
+Record the broker revision, VM identity, host chrony tracking output and the
+guest UTC reading at each step. Keep production assignments out of this test.
+
+1. Start the stopped VM through an attachment. Before the first browser
+   action, compare the broker's verified guest time with reference UTC.
+   Require an error under two seconds and load a known valid HTTPS page.
+2. Let the gateway suspend the host with the VM running. After a long sleep,
+   wake through normal demand. Check the initial offset, host reference
+   timestamp and independent guest readback before loading a new HTTPS URL.
+   Also exercise an existing, unexpired grant across a short sleep.
+3. On the disposable host only, make the local chrony service unavailable.
+   Require HTTP 503 `clock_unsynced` with effect `none` within the
+   [clock deadline](/operations/host-lifecycle#utc-readiness-after-sleep).
+   Check the worker journal and test server for zero navigation attempts.
+4. Restore synchronization. With a fresh action ID, confirm a site with an
+   untrusted certificate still fails certificate validation. Retain the
+   error and original receipts without repeating any uncertain action.
+
 ## Retained results
 
 [VERIFICATION.md](https://github.com/lukacf/meerkat-computer/blob/main/VERIFICATION.md)
