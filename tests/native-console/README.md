@@ -6,6 +6,10 @@ The selected consumer is `meta/crates/meerkat-meta` from the official Meerkat
 `v0.9.33` release at `7f28d1791b5353e4929d625337019bc0c17e3ed2`. Core and Meta share the
 same workspace. The consumer uses the `meta/` RPC namespace.
 
+The fixture uses Meta's `gateway_tokio_runtime()` for the same thread setup and
+16 MiB worker stacks as the released gateway. The default Tokio stack can
+overflow during a debug build's first agent turn.
+
 Preparation fetches the canonical `https://github.com/lukacf/meerkat.git`
 repository and verifies the tag's exact commit, workspace release version,
 exact released Core dependencies and native Apps source files. Build and run

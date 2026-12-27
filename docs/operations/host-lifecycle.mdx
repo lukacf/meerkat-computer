@@ -99,6 +99,37 @@ have started. Inspect the broker's clock offset and reference timestamp logs,
 chrony, and the guest agent before requesting new work. Existing receipts
 remain available. Never replay a previous `unknown_effect` navigation.
 
+The Incus agent also needs valid time for its own authenticated connection.
+Backdating a fresh VM to before its Incus certificates were issued can
+prevent even a clock read. In that case, reconcile any outstanding actions
+and restore time through the host operator. Keep certificate validation on.
+
+### Refresh the host time reference on GCP
+
+On GCP, chrony can lose its selected source when the host clock jumps forward
+on resume. Its normal poll interval can exceed the broker deadline. On Ubuntu
+24.04 with systemd, the optional units below request fresh samples on a clock
+jump. They run `chronyc burst 4/4` as `_chrony` using the existing local socket.
+They do not change time sources, grant the worker privileges or restart chrony.
+
+Check that `chronyc -n tracking` shows a synchronized host, that
+`/run/chrony/chronyd.sock` exists and that no other resume hook already does
+this work. From the source root, install the pair once on the Incus host.
+
+```bash
+sudo install -m 0644 infra/meerkat-computer-wake-time.service \
+  infra/meerkat-computer-wake-time.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now meerkat-computer-wake-time.timer
+```
+
+After the next normal wake, inspect
+`journalctl -u meerkat-computer-wake-time.service -u chrony` and check the
+broker's independent UTC verification. A successful burst request alone
+does not establish synchronization. To remove the hook, disable the timer
+with `systemctl disable --now meerkat-computer-wake-time.timer`, remove
+the two installed units and run `systemctl daemon-reload` as root.
+
 ## Keep host and guest credentials separate
 
 Supply a separate random host token through the configured environment variable,

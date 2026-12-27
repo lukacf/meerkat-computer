@@ -1,0 +1,18 @@
+[Unit]
+Description=Request fresh chrony samples after a host clock change
+After=chrony.service
+ConditionPathExists=/run/chrony/chronyd.sock
+StartLimitIntervalSec=60
+StartLimitBurst=2
+
+[Service]
+Type=oneshot
+User=_chrony
+ExecStart=/usr/bin/chronyc -h /run/chrony/chronyd.sock burst 4/4
+TimeoutStartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/run/chrony

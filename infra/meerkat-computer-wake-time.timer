@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh host time reference on realtime clock jumps
+
+[Timer]
+OnClockChange=yes
+AccuracySec=1s
+Unit=meerkat-computer-wake-time.service
+
+[Install]
+WantedBy=timers.target
