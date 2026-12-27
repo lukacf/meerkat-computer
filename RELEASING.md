@@ -6,7 +6,7 @@ distribution, and a complete source archive. The workflows create downloadable
 GitHub Actions artifacts. They do not publish to GitHub Releases, crates.io or
 PyPI, change repository visibility, provision guests, or deploy consumers.
 
-The current version is an unreleased 0.1.0 candidate. Keep
+The current package version is 0.1.0. Keep
 [CHANGELOG.md](CHANGELOG.md) aligned with the shipped behavior and known limits.
 Record a release date only when a release is actually cut; a successful workflow
 produces a candidate, not an implicit publication.

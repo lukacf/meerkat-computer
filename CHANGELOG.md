@@ -4,9 +4,11 @@ Changes are recorded here before a release is cut. A candidate version in
 the manifests is not a published release. Exact build inputs and checksums belong
 in the artifact's `manifest.json`; qualification belongs in [VERIFICATION.md](VERIFICATION.md).
 
-## 0.1.0 - Unreleased
+## 0.1.0
 
-Initial release candidate:
+See [GitHub Releases](https://github.com/lukacf/meerkat-computer/releases) for publication dates and artifacts.
+
+### Initial release
 
 - Desktop drags accept an optional path of 1-64 intermediate screen-pixel
   waypoints under one held button press. Every point is validated before input;
